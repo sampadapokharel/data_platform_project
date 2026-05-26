@@ -3,7 +3,7 @@
 -- One row per currency pair per trading day.
 -- Land data exactly as Frankfurter returns it — no transforms here.
 
-CREATE TABLE IF NOT EXISTS raw_stage.fx_rates (
+CREATE TABLE IF NOT EXISTS staging.fx_rates (
     rate_date        DATE           NOT NULL, -- The date the rate applies to (not the ingestion date)
     base_currency    VARCHAR(3)     NOT NULL, -- The currency being converted from
     quote_currency   VARCHAR(3)     NOT NULL, -- The currency being converted to
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS raw_stage.fx_rates (
 -- Represents your mock open book of business.
 -- USD value of these records changes as fx_rates grows — the table itself does not.
 
-CREATE TABLE IF NOT EXISTS raw_stage.transactions (
+CREATE TABLE IF NOT EXISTS staging.transactions (
     tx_id        VARCHAR(20)    NOT NULL, -- Unique transaction identifier
     amount       NUMERIC(15,2)  NOT NULL, -- The amount of the transaction in the specified currency
     currency     VARCHAR(3)     NOT NULL, -- The currency of the transaction amount (e.g., USD, EUR, GBP)
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS raw_stage.transactions (
 );
 
 -- Seed transactions
-INSERT INTO raw_stage.transactions 
+INSERT INTO staging.transactions 
     (tx_id, amount, currency, trade_date, counterparty, status)
 VALUES
     ('TXN-001', 10000.00,  'EUR', '2026-05-01', 'Client Alpha',   'OPEN'),
