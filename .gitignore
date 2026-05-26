@@ -1,0 +1,17 @@
+# Environment variables — never commit credentials
+.env
+*.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# OS clutter
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/settings.json
