@@ -39,6 +39,14 @@ def load_to_db(data):
     cursor = conn.cursor()
 
     df = pd.DataFrame(data)
+    print(f"DataFrame shape: {df.shape}")
+    print(f"DataFrame columns: {df.columns.tolist()}")
+    print(f"First few rows:\n{df.head()}")
+    print(f"Rate stats:\n{df['rate'].describe() if 'rate' in df.columns else 'No rate column'}")
+    if 'rate' in df.columns:
+        print(f"Max rate value: {df['rate'].max()}")
+        print(f"Row with max rate:\n{df[df['rate'] == df['rate'].max()]}")
+
     rows = list(df.itertuples(index=False, name=None))  # list of tuples
 
     execute_batch(

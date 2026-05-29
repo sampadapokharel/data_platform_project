@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS staging.fx_rates (
     rate_date        DATE           NOT NULL, -- The date the rate applies to (not the ingestion date)
     base_currency    VARCHAR(3)     NOT NULL, -- The currency being converted from
     quote_currency   VARCHAR(3)     NOT NULL, -- The currency being converted to
-    rate             NUMERIC(12,6)  NOT NULL, -- The exchange rate from base_currency to quote_currency
+    rate             NUMERIC(20,6)  NOT NULL, -- The exchange rate from base_currency to quote_currency
     ingested_at      TIMESTAMPTZ    NOT NULL DEFAULT NOW(), -- The timestamp when the record was ingested into the database
     CONSTRAINT fx_rates_pk PRIMARY KEY (rate_date, base_currency, quote_currency)
 );
