@@ -21,7 +21,8 @@ Galatea acts as a financial intermediary for institutional clients executing for
 | Pipeline | Python (`requests`, `psycopg2`) |
 | Database | PostgreSQL via [Supabase](https://supabase.com) free tier |
 | SQL Client | pgAdmin 4 / DBeaver / TablePlus |
-| Reporting | Metabase (Week 6) |
+| Visualization | Grafana Cloud (free tier) |
+| Automation | GitHub Actions |
 | Version Control | GitHub |
 
 ---
@@ -30,15 +31,20 @@ Galatea acts as a financial intermediary for institutional clients executing for
 
 ```
 /
-├── api/                    # FastAPI downstream application (Week 6)
+├── .github/
+│   └── workflows/
+│       ├── daily_pipeline.yml            # Loads today's FX rates (8am UTC, weekdays)
+│       └── daily_seed_transactions.yml   # Books mock transactions (8:30am UTC, weekdays)
+├── api/                                  # FastAPI downstream application (future)
 ├── schema/
-│   ├── 00_schemas.sql      # Creates staging and analytics_dw schemas
-│   ├── 01_staged_tables.sql   # DDL for fx_rates and transactions tables
-│   └── 02_analytics.sql    # Views, masking, and quarantine logic 
+│   ├── 00_schemas.sql                    # Creates staging and analytics_dw schemas
+│   ├── 01_staged_tables.sql              # DDL for fx_rates and transactions tables
+│   └── 02_analytics.sql                  # Analytics views in analytics_dw
 ├── scripts/
-│   ├── pipeline.py         # Main orchestration script
-│   └── chaos_monkey.sql    # Chaos injection scripts (Week 3+)
-├── .env                    # Local credentials — never committed
+│   ├── pipeline.py                       # Fetches FX rates from Frankfurter and loads to DB
+│   └── seed_transactions.py              # Generates mock institutional transactions
+├── .env                                  # Local credentials — never committed
+├── .env.example                          # Template for required environment variables
 ├── .gitignore
 └── README.md
 ```
@@ -47,64 +53,120 @@ Galatea acts as a financial intermediary for institutional clients executing for
 
 ## Data Model
 
-**`staging.fx_rates`** — Populated by the pipeline on every run. One row per currency pair per trading day. Sourced from the Frankfurter API with USD as the base currency.
+**`staging.fx_rates`** — Populated by `pipeline.py` on every run. One row per currency pair per trading day. Sourced from the Frankfurter API with USD as the base currency.
 
-**`staging.transactions`** — Seeded manually. Each row is a trade allocation — an open position Galatea holds on behalf of a client. Status is OPEN, SETTLED, or QUARANTINE.
+**`staging.transactions`** — Populated by `seed_transactions.py`. Each row is a trade allocation. Status is OPEN (active exposure), SETTLED (closed), or QUARANTINE (data quality issue).
 
-**`analytics_dw.vw_usd_exposure`** — A SQL view joining the two tables above. Divides each open transaction amount by the corresponding USD rate to produce its dollar equivalent. The sum is the total exposure number.
+**`analytics_dw` views:**
+| View | Description |
+|---|---|
+| `transactions_usd_equivalent_view` | USD value of every transaction using the latest available FX rate |
+| `open_exposure_usd_view` | Total USD exposure across all OPEN transactions |
+| `exposure_trend_view` | Total USD exposure per trading day over the last 30 days |
+| `rate_volatility_view` | FX rate volatility per currency pair over loaded history |
+| `missing_fx_rates_view` | OPEN transactions excluded due to a missing FX rate |
+| `quarantined_transactions_view` | Transactions flagged with data quality issues |
+
+---
+
+## Transaction Lifecycle
+
+```
+OPEN → SETTLED    (normal — position closed)
+OPEN → QUARANTINE (data quality issue — excluded from exposure until resolved)
+```
+
+Transactions always start as OPEN. QUARANTINE is a state a transaction moves into, not a starting status.
 
 ---
 
 ## Setup
 
 **Prerequisites**
-- Python 3.x with `requests` and `psycopg2-binary` installed
-- pgAdmin 4 or another PostgreSQL client
+- Python 3.x
+- pgAdmin 4, DBeaver, or TablePlus (or Supabase SQL Editor)
 - Access to the shared Supabase instance (get the session pooler connection string from a team member — do not share via Slack or shared documents)
 
-**Database setup**
+**1. Create a virtual environment and install dependencies**
 
-Connect to the shared Supabase instance using the session pooler connection string (port 5432). Then run the schema files in order:
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+**2. Environment variables**
+
+Copy `.env.example` to `.env` and fill in the Supabase session pooler credentials:
+
+```bash
+cp .env.example .env
+```
+
+**3. Database setup**
+
+Connect to the shared Supabase instance and run the schema files in order via the SQL Editor:
 
 ```sql
--- 1. Create schemas
-\i schema/00_schemas.sql
-
--- 2. Create tables and seed transactions
-\i schema/01_staged_tables.sql
+\i schema/00_schemas.sql       -- creates staging and analytics_dw schemas
+\i schema/01_staged_tables.sql -- creates fx_rates and transactions tables
+\i schema/02_analytics.sql     -- creates analytics views
 ```
 
-Verify setup:
+**4. Seed historical data**
+
+Backfill FX rates from a start date (use the project's earliest transaction date or earlier):
+```bash
+python scripts/pipeline.py --date-from 2026-05-01
+```
+
+Seed an initial batch of mock transactions:
+```bash
+python scripts/seed_transactions.py
+```
+
+**5. Verify**
+
 ```sql
-SELECT * FROM staging.transactions;
-SELECT * FROM staging.fx_rates;
+SELECT COUNT(*) FROM staging.fx_rates;
+SELECT COUNT(*) FROM staging.transactions;
+SELECT * FROM analytics_dw.open_exposure_usd_view;
+SELECT * FROM analytics_dw.exposure_trend_view;
 ```
 
-`transactions` should return 5 rows. `fx_rates` should return 0 rows until the pipeline runs.
+---
 
-**Environment variables**
+## Running Scripts Manually
 
-Create a `.env` file in the project root (this file is gitignored — never commit it):
-
-```
-DB_HOST=your-session-pooler-host
-DB_PORT=5432
-DB_NAME=postgres
-DB_USER=postgres.yourprojectref
-DB_PASSWORD=your-password
-```
-
-**Running the pipeline**
-
-On first setup, seed 30 days of historical FX rates:
+**Pipeline — FX rate ingestion:**
 ```bash
-python scripts/pipeline.py --backfill
+python scripts/pipeline.py                              # today's rates only
+python scripts/pipeline.py --backfill                   # last 30 days
+python scripts/pipeline.py --date-from 2026-05-01       # custom start date through today
+python scripts/pipeline.py --date-from 2026-05-01 --date-to 2026-06-01  # custom range
 ```
 
-For daily runs (fetches today's rates only):
+**Transaction seeding:**
 ```bash
-python scripts/pipeline.py
+python scripts/seed_transactions.py                     # bulk seed (40 transactions, random dates)
+python scripts/seed_transactions.py --daily             # book 4 new transactions for today
+python scripts/seed_transactions.py --n 100             # bulk seed with custom count
 ```
+
+---
+
+## Automation
+
+Both scripts run automatically via GitHub Actions on weekdays:
+
+| Workflow | Schedule | What it does |
+|---|---|---|
+| `daily_pipeline.yml` | 8:00am UTC Mon–Fri | Loads today's FX rates |
+| `daily_seed_transactions.yml` | 8:30am UTC Mon–Fri | Books 4 new mock transactions |
+
+Trigger either manually from the **Actions** tab on GitHub using **Run workflow**.
+
+Secrets required in repository settings: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`.
 
 ---
 
@@ -118,7 +180,7 @@ Supabase free tier direct connections (`db.xxx.supabase.co`) may fail to resolve
 
 - **Time commitment:** 1–2 hours per person per week
 - **Cost:** 100% free tier tooling
-- **Supabase free tier** pauses after 7 days of inactivity — run a query or set up a cron ping to keep it alive
+- **Supabase free tier** pauses after 7 days of inactivity — the daily GitHub Actions keep it alive automatically
 
 ---
 
@@ -127,8 +189,8 @@ Supabase free tier direct connections (`db.xxx.supabase.co`) may fail to resolve
 | Week | Focus |
 |---|---|
 | 1 | Foundations — shared database, schemas, raw table DDL |
-| 2 | Pipeline — Frankfurter ingestion, first data load |
-| 3 | Governance — USD exposure view, data masking, chaos injection |
-| 4 | Quarantine — bad record routing, data quality views |
+| 2 | Pipeline — Frankfurter ingestion, analytics views, GitHub Actions automation |
+| 3 | Governance — data masking, chaos injection |
+| 4 | Quarantine — bad record routing, data quality workflows |
 | 5 | Performance — materialized views, EXPLAIN analysis |
-| 6 | Demo — Metabase dashboard, live fire chaos drill |
+| 6 | Demo — Grafana dashboard, live fire chaos drill |
