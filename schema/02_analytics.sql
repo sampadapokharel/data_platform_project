@@ -1,3 +1,7 @@
+-- These views replace the need to run manual queries — querying a view always
+-- reflects the current state of the underlying tables. Every time a view is queried
+-- (e.g. by Grafana), it runs against the latest data in staging automatically.
+
 -- ─── analytics_dw.transactions_usd_equivalent_view ───────────────────────────
 -- USD value of every transaction using the latest available FX rate.
 -- Uses DISTINCT ON to guarantee one rate per currency (most recent rate_date).
