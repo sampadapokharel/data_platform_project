@@ -1,4 +1,4 @@
--- ─── raw_stage.fx_rates ───────────────────────────────────────────────────
+-- ─── staging.fx_rates ─────────────────────────────────────────────────────
 -- Populated by pipeline.py on each run.
 -- One row per currency pair per trading day.
 -- Land data exactly as Frankfurter returns it — no transforms here.
@@ -12,9 +12,9 @@ CREATE TABLE IF NOT EXISTS staging.fx_rates (
     CONSTRAINT fx_rates_pk PRIMARY KEY (rate_date, base_currency, quote_currency)
 );
 
--- ─── raw_stage.transactions ───────────────────────────────────────────────
--- Seeded manually once at project start.
--- Represents your mock open book of business.
+-- ─── staging.transactions ─────────────────────────────────────────────────
+-- Represents the mock open book of business.
+-- Populated by scripts/seed_transactions.py — run once after initial setup.
 -- USD value of these records changes as fx_rates grows — the table itself does not.
 
 CREATE TABLE IF NOT EXISTS staging.transactions (
@@ -28,12 +28,3 @@ CREATE TABLE IF NOT EXISTS staging.transactions (
     CONSTRAINT status_check CHECK (status IN ('OPEN', 'SETTLED', 'QUARANTINE'))
 );
 
--- Seed transactions
-INSERT INTO staging.transactions 
-    (tx_id, amount, currency, trade_date, counterparty, status)
-VALUES
-    ('TXN-001', 10000.00,  'EUR', '2026-05-01', 'Client Alpha',   'OPEN'),
-    ('TXN-002', 5000.00,   'GBP', '2026-05-10', 'Client Beta',    'OPEN'),
-    ('TXN-003', 500000.00, 'JPY', '2026-05-15', 'Client Gamma',   'OPEN'),
-    ('TXN-004', 25000.00,  'EUR', '2026-05-18', 'Client Delta',   'OPEN'),
-    ('TXN-005', 8750.00,   'GBP', '2026-05-20', 'Client Epsilon', 'SETTLED');
