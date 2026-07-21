@@ -50,14 +50,23 @@ def load_to_db(rows: list[tuple]) -> None:
     print(f"Loaded {len(rows)} rows")
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--backfill", action="store_true")
+    parser = argparse.ArgumentParser(description="FX rates pipeline")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--backfill", action="store_true",
+                       help="Fetch the last 30 days of rates")
+    group.add_argument("--date-from", type=str, metavar="YYYY-MM-DD",
+                       help="Fetch rates starting from this date")
+    parser.add_argument("--date-to", type=str, metavar="YYYY-MM-DD",
+                        help="End date for --date-from (default: today)")
     args = parser.parse_args()
 
     if args.backfill:
         date_from = (date.today() - timedelta(days=30)).isoformat()
         date_to = date.today().isoformat()
         rows = fetch_rates("USD", date_from=date_from, date_to=date_to)
+    elif args.date_from:
+        date_to = args.date_to or date.today().isoformat()
+        rows = fetch_rates("USD", date_from=args.date_from, date_to=date_to)
     else:
         rows = fetch_rates("USD")
 
