@@ -1,0 +1,32 @@
+name: Daily Transaction Seed
+
+on:
+  schedule:
+    - cron: '30 8 * * 1-5'  # 8:30am UTC, Monday–Friday (30 min after pipeline)
+  workflow_dispatch:          # allows manual trigger from GitHub UI
+
+jobs:
+  seed-transactions:
+    runs-on: ubuntu-latest
+
+    env:
+      DB_HOST:     ${{ secrets.DB_HOST }}
+      DB_PORT:     ${{ secrets.DB_PORT }}
+      DB_NAME:     ${{ secrets.DB_NAME }}
+      DB_USER:     ${{ secrets.DB_USER }}
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Seed daily transactions
+        run: python scripts/seed_transactions.py --daily

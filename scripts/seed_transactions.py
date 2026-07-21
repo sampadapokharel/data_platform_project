@@ -73,7 +73,7 @@ AMOUNT_RANGES = {
 }
 
 
-def generate_transactions(n=40) -> list[tuple]:
+def generate_transactions(n=40, daily=False) -> list[tuple]:
     today = date.today()
     rows = []
 
@@ -84,14 +84,18 @@ def generate_transactions(n=40) -> list[tuple]:
         counterparty = random.choice(COUNTERPARTIES)
         tx_id        = f"TXN-{uuid.uuid4().hex[:8].upper()}"
 
-        days_ago   = random.randint(1, 60)
-        trade_date = today - timedelta(days=days_ago)
-
-        # Older transactions more likely to have settled
-        if days_ago > 30:
-            status = random.choices(["OPEN", "SETTLED"], weights=[40, 60])[0]
+        if daily:
+            # Daily mode — simulate new business being booked today
+            trade_date = today
+            status     = "OPEN"
         else:
-            status = random.choices(["OPEN", "SETTLED"], weights=[85, 15])[0]
+            # Bulk mode — spread across last 60 days with mixed statuses
+            days_ago   = random.randint(1, 60)
+            trade_date = today - timedelta(days=days_ago)
+            if days_ago > 30:
+                status = random.choices(["OPEN", "SETTLED"], weights=[40, 60])[0]
+            else:
+                status = random.choices(["OPEN", "SETTLED"], weights=[85, 15])[0]
 
         rows.append((tx_id, amount, currency, trade_date, counterparty, status))
 
@@ -114,5 +118,13 @@ def seed(rows: list[tuple]) -> None:
 
 
 if __name__ == "__main__":
-    rows = generate_transactions(n=40)
+    import argparse
+    parser = argparse.ArgumentParser(description="Seed mock FX transactions")
+    parser.add_argument("--daily", action="store_true",
+                        help="Book a small number of new transactions for today (use for daily automation)")
+    parser.add_argument("--n", type=int, default=40,
+                        help="Number of transactions to generate (default: 40)")
+    args = parser.parse_args()
+
+    rows = generate_transactions(n=args.n if not args.daily else 4, daily=args.daily)
     seed(rows)
