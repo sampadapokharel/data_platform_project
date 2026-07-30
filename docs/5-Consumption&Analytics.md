@@ -35,6 +35,15 @@ To execute this skill, the AI Agent must extract or solicit the following standa
     * **RECOMMEND:** Implement a centralized, standalone Semantic Layer platform (e.g., LookML / dbt Metrics / AtScale) explicitly separating core metric logic from visualization code.  
   * EXIT.
 
+## **Pillar-Specific Decision Points**
+
+The shared template handles the generic scoring and penalty logic; this pillar adds analytics-specific routing heuristics that materially change the recommendation:
+
+* For `Business_Executive` users with `BI_Visuals`, use enterprise BI tools; for `Natural_Language`, prefer an NL2SQL or semantic-search experience.
+* For `Data_Scientist` users, provide notebook-based analysis environments that support parallel scripting.
+* If `KPI_Consistency_Need` is `Enterprise_Wide`, use a centralized semantic layer instead of dashboard-local metric logic.
+* For mixed-access environments, enforce RBAC and column-level masking at the semantic or dataset boundary.
+
 ## **4\. Operational Constraints & Access Optimization (Variable 4 Evaluator)**
 
 This section forces design criteria tailored to client consumption types.

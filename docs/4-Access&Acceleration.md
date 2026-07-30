@@ -38,6 +38,15 @@ To execute this skill, the AI Agent must extract or solicit the following standa
     * **RECOMMEND:** Edge Caching Content Delivery Networks (CDNs) or geographically distributed read replicas.  
   * EXIT.
 
+## Pillar-Specific Decision Points
+
+The shared template handles the generic scoring and penalty logic; this pillar adds access-specific routing heuristics that materially change the recommendation:
+
+* For `Sub_Millisecond` latency and `Thousands_Simultaneous` concurrency, prioritize an in-memory cache in front of the transactional store.
+* For `Highly_Repetitive` queries, use materialized views or query result caches before tuning indexes.
+* For `Cross_Region_Lag`, use edge caching or geographically distributed read replicas to reduce remote latency.
+* For transactional workloads, prefer connection pooling and avoid warehouse-style point lookups.
+
 ## 4\. Operational Constraints & Access Optimization (Variable 4 Evaluator)
 
 This section forces the AI to append connection-tier optimization rules based on query usage parameters.

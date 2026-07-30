@@ -37,6 +37,15 @@ To execute this skill, the AI Agent must extract or solicit the following standa
   * **ELSE:**  
     * **RECOMMEND:** ETL (Extract, Transform, Load) methodology to sanitize and mask data in-flight before target storage landing.
 
+## **Pillar-Specific Decision Points**
+
+The shared template handles the generic scoring and penalty logic; this pillar adds the ingestion-specific routing heuristics that materially change the recommendation:
+
+* Prefer streaming ingestion when latency is `Real_Time` and the source is `IoT_Stream` or `SaaS_API`.
+* Use CDC or micro-batching for `Near_Real_Time` workloads, especially when the source is a transactional database.
+* Choose `ELT` when transformations are complex and the schema is stable; choose `ETL` when data must be sanitized or masked before landing.
+* For bursty real-time workloads, add partitioned brokers and consumer-group scaling; for fluid schemas, use a schema-agnostic landing zone.
+
 ## **4\. Operational Constraints & Access Optimization**
 
 This section applies performance sub-infrastructure configurations based on processing volume and velocity metrics.

@@ -48,6 +48,15 @@ To execute this skill, the AI Agent must extract or solicit the following standa
 
     EXIT.
 
+# **Pillar-Specific Decision Points**
+
+The shared template handles the generic scoring and penalty logic; this pillar adds governance-specific routing heuristics that materially change the recommendation:
+
+* If `Compliance_Standard` is `GDPR` or `FINRA_SEC`, enforce automated classification, masking, immutable logs, and role-based access immediately.
+* If `Silo_Footprint` is `Multi_Department_Discrepancies`, prioritize a centralized glossary or MDM catalog to create a unified business definition layer.
+* If `Lineage_Visibility` is `Opaque_Black_Box`, require automated lineage discovery before changes are approved.
+* If `Quality_Risk_Level` is `High_Impact_Flawed_Reports`, require automated dbt or data-quality tests before publishing data downstream.
+
 # **4\. Operational Constraints & Access Optimization (Variable 4 Evaluator)**
 
 This section forces the AI to evaluate data lineage parameters to preserve system visibility.

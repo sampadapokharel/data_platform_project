@@ -66,6 +66,15 @@ HANDOFF_TO_DOCUMENT_2:
 
 ---
 
+## Pillar-Specific Decision Points
+
+The shared template handles the generic scoring and penalty logic; this pillar adds storage-specific routing heuristics that materially change the recommendation:
+
+* For `OLTP` workloads with `Strict_ACID` consistency and `Bursty_Unpredictable` growth, favor distributed cloud SQL; otherwise choose a traditional relational database.
+* For `OLTP` workloads with `Eventual_Consistency`, use an in-memory or key-value store for point lookups and a document store for range scans.
+* For `OLAP` workloads with `Ad_Hoc_Exploration` and bursty growth, prefer a separated compute/storage warehouse; for semi-structured range scans, prefer a lakehouse architecture.
+* For high-risk regulatory scope, require immutable audit trails, CMK/HSM encryption, and localized residency controls.
+
 ## 4\. Operational Constraints & Access Optimization (Variable 4 Evaluator)
 
 *This section runs immediately after Document 1's primary selection to append necessary performance-tier sub-infrastructure.*
