@@ -122,5 +122,9 @@ If the client operates in standard internal business analytics or non-regulated 
 * **`[Lab Update \- 2026-05-19]` \- Technical Note on Semi-Structured Data Performance:** Tested Snowflake's native \`VARIANT\` type handling on continuous stream ingest of high-volume JSON logs.  
   * *Finding:* While highly flexible, executing frequent ad-hoc deep nested queries across un-flattened \`VARIANT\` columns significantly inflates virtual warehouse compute times.  
   * *Pillar 2 Patch:* If a semi-structured schema has high-frequency read keys, add an automated rule triggering an alert to Pillar 1 (Ingestion) to materialize/flatten those specific keys into distinct columns during transformation before storage.  
-* **`[Placeholder \- Future Entry]`** *Awaiting Builder feedback on Databricks Photon engine efficiency boundaries for standard financial time-series intervals.*
+* **[Lab Update - 2026-07-30 - Initial Architecture Audit]:**
+  * *Baseline Grade:* B-
+  * *Context:* Evaluated the current data_platform_project implementation against the framework rules.
+  * *Findings & Friction:* PostgreSQL is a sensible PoC storage choice and keeps the platform simple, but staging-table-heavy analytics patterns could quickly become a bottleneck as data volume grows. Additional benchmarking is also still needed to validate whether warehouse-native execution will materially improve time-series workload performance.
+  * *Recommended Remediation:* Separate analytical workloads from operational staging by introducing a dedicated warehouse-style layer or partitioned analytical tables.
 

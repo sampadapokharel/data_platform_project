@@ -63,5 +63,9 @@ Hard-coded runtime boundaries to instantly fail unsafe or misaligned ingestion a
 
 This section is actively maintained by the Hands-On Engineering track to record real-world friction, benchmark thresholds, and "Lab" findings.
 
-* **\[Lab Update \- Placeholder\]** Awaiting Builder performance feedback on parsing multi-format nested JSON files using **AWS Glue** vs. **Snowflake** native **ELT** staging structures.
+* **[Lab Update - 2026-07-30 - Initial Architecture Audit]:**
+  * *Baseline Grade:* B
+  * *Context:* Evaluated the current data_platform_project implementation against the framework rules.
+  * *Findings & Friction:* The current implementation already demonstrates a working batch ELT pattern, but it still lacks resilient retry logic and structured error handling around ingestion failures. There is also value in benchmarking nested JSON parsing performance across AWS Glue and Snowflake-native ELT staging.
+  * *Recommended Remediation:* Introduce idempotent retry policies and alert-driven failure handling for each ingestion step so transient issues do not stall or corrupt downstream data loads.
 
