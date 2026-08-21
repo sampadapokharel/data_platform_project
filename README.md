@@ -153,6 +153,18 @@ python scripts/seed_transactions.py --daily             # book 4 new transaction
 python scripts/seed_transactions.py --n 100             # bulk seed with custom count
 ```
 
+
+**Bad-data injection (testing & dry-run):**
+
+- `scripts/seed_transactions.py` now includes an `apply_bad_data` mutation helper and CLI flags to inject configurable bad records for testing data-quality handling. Use `--bad-rate` (0–1), `--bad-severity` (low|medium|high), `--bad-seed` for reproducibility, and `--dry-run` to avoid writing to the DB.
+
+Example (prints mutated rows and a mutation log; does not write to DB):
+
+```bash
+python scripts/seed_transactions.py --n 50 --bad-rate 0.05 --bad-seed 42 --bad-severity medium --dry-run
+```
+
+
 ---
 
 ## Automation
